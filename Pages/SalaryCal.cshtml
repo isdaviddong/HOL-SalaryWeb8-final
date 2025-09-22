@@ -1,0 +1,136 @@
+@page
+@model SalaryCalModel
+@{
+    ViewData["Title"] = "薪資計算器";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="text-center mb-4">薪資計算器</h1>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">薪資計算</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        @* 薪資計算公式選擇 *@
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">選擇計算方式：</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="SalaryType" value="Standard" 
+                                               id="standardFormula" checked="@(Model.SalaryType == "Standard" || string.IsNullOrEmpty(Model.SalaryType))">
+                                        <label class="form-check-label" for="standardFormula">
+                                            <strong>一般員工</strong><br>
+                                            <small class="text-muted">薪資 = 工時 × 時薪 - (事假時數 × 時薪)</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="SalaryType" value="Boss" 
+                                               id="bossFormula" checked="@(Model.SalaryType == "Boss")">
+                                        <label class="form-check-label" for="bossFormula">
+                                            <strong>主管</strong><br>
+                                            <small class="text-muted">薪資 = 工時 × 時薪 (請假不扣薪)</small>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @* 輸入欄位 *@
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="hourlyWage" class="form-label">時薪 (元)</label>
+                                    <input type="number" class="form-control" id="hourlyWage" name="HourlyWage" 
+                                           value="@Model.HourlyWage" min="0" step="1" required>
+                                    <span asp-validation-for="HourlyWage" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="workDays" class="form-label">上班天數</label>
+                                    <input type="number" class="form-control" id="workDays" name="WorkDays" 
+                                           value="@Model.WorkDays" min="0" step="0.5" required>
+                                    <span asp-validation-for="WorkDays" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="leaveDays" class="form-label">請假天數</label>
+                                    <input type="number" class="form-control" id="leaveDays" name="LeaveDays" 
+                                           value="@Model.LeaveDays" min="0" step="0.5">
+                                    <span asp-validation-for="LeaveDays" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @* 計算按鈕 *@
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">計算薪資</button>
+                        </div>
+
+                        @* 計算結果 *@
+                        @if (Model.HasCalculated)
+                        {
+                            <div class="alert alert-success">
+                                <h5 class="alert-heading">計算結果</h5>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>使用公式：</strong>@Model.FormulaName</p>
+                                        <p><strong>工作時數：</strong>@Model.TotalWorkHours 小時</p>
+                                        <p><strong>事假時數：</strong>@Model.TotalLeaveHours 小時</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p class="h4 text-success mb-0">
+                                            <strong>總薪資：NT$ @Model.CalculatedSalary.ToString("N0")</strong>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @* 錯誤訊息 *@
+                        @if (ViewData.ModelState.ErrorCount > 0)
+                        {
+                            <div class="alert alert-danger">
+                                <h6>請修正以下錯誤：</h6>
+                                <ul class="mb-0">
+                                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                    {
+                                        <li>@error.ErrorMessage</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </form>
+                </div>
+            </div>
+
+            @* 使用說明 *@
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">使用說明</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li><strong>一般員工：</strong>薪資計算會扣除請假時數對應的薪資</li>
+                        <li><strong>主管：</strong>薪資計算不會因請假而扣薪</li>
+                        <li><strong>工作時數計算：</strong>上班天數 × 8 小時/天</li>
+                        <li><strong>事假時數計算：</strong>請假天數 × 8 小時/天</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
